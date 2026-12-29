@@ -37,7 +37,7 @@ Your browser opens `http://127.0.0.1:8791`. Four one-click actions sit at the to
 
 ## Download and verification
 
-Download `DualSync.exe` from GitHub Releases (currently **v2.11.0**); every release ships a `SHA256SUMS.txt`.
+Download `DualSync.exe` from GitHub Releases (currently **v2.11.1**); every release ships a `SHA256SUMS.txt`.
 
 ```powershell
 (Get-FileHash .\DualSync.exe -Algorithm SHA256).Hash

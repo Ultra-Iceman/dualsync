@@ -940,6 +940,8 @@ namespace DualSync
         // —— 记忆手柄音量 ——
         private bool _selfApplied;          // 本次"手柄=默认设备"状态里是否已还原过记忆值
         private DateTime _memoQuiet;        // 此时间之前不记录记忆值（还原后回读有延迟）
+        private DateTime _selfDefaultSince = DateTime.MinValue; // 进入"手柄=默认设备"状态的时刻
+        private float _selfDefaultInitial = -1f;               // 进入该状态时的音量，用于分辨用户是否主动调过
         // —— 默认设备守卫 ——
         private DateTime _guardUntil = DateTime.MinValue;   // 手柄刚连上的判定窗口
         private DateTime _restoreAt = DateTime.MinValue;    // 断开后延迟切回首选设备
@@ -1189,12 +1191,84 @@ namespace DualSync
                         HpActive = hpMute;
 
                         // 默认设备守卫：学到首选设备 / 手柄重连时抢回默认 / 断开后切回
-                        RunGuard(srcId);
+                        bool guardSwitched = RunGuard(srcId);
 
-                        // 源与目标同一端点：不写，避免自我引用
-                        if (_targetId != null && _targetId != srcId)
+                        if (guardSwitched)
                         {
+                            // 守卫刚改了默认设备，本轮 srcId / sv 还是切换前的旧值：
+                            // 不写任何音量、也不学习记忆值，下一轮重新查询默认设备后再处理。
+                            _lastSrc = -1f;
+                            _lastSrcId = null;
+                            _selfDefaultSince = DateTime.MinValue;
+                            _selfDefaultInitial = -1f;
+                        }
+                        else if (_targetId != null && _targetId == srcId)
+                        {
+                            // 只有「手柄已连接，且手柄自己就是默认播放设备」才能进这里：
+                            // 这时"系统音量"就是手柄音量，同步逻辑整块跳过（避免自我引用），
+                            // 只做记忆值的还原/记录。手柄断开时绝不能进来 —— 否则会把
+                            // 手柄记忆音量写到外放上，导致系统音量突然跳到高音量。
+                            if (_selfDefaultSince == DateTime.MinValue)
+                            {
+                                _selfDefaultSince = DateTime.Now;
+                                _selfDefaultInitial = sv;
+                            }
+                            bool stable = (DateTime.Now - _selfDefaultSince).TotalMilliseconds >= 1500;
+                            CtlVol = sv;
+                            _lastSrc = sv;
+                            _lastSrcId = srcId;
+                            if (Cfg.RememberCtl && !Paused && sv >= 0f && stable)
+                            {
+                                if (!_selfApplied)
+                                {
+                                    _selfApplied = true;
+                                    if (Math.Abs(sv - _selfDefaultInitial) > 0.01f)
+                                    {
+                                        // 稳定期内用户主动调过音量：记下他的选择，不还原覆盖
+                                        Cfg.CtlMemo = sv;
+                                        _memoQuiet = DateTime.Now.AddMilliseconds(900);
+                                        if (MemoChanged != null) MemoChanged();
+                                        LastNote = L.F("记住手柄音量 {0:0}%", sv * 100);
+                                        Log.WriteRaw(LastNote);
+                                    }
+                                    else if (Cfg.CtlMemo >= 0 && Math.Abs(Cfg.CtlMemo - sv) > 0.01f)
+                                    {
+                                        // 有记忆值且与当前不同 → 还原成上次你调到的音量
+                                        // 此时 srcId == _targetId，写的必定是手柄端点，不会动外放
+                                        WriteVol(srcId, (float)Cfg.CtlMemo);
+                                        CtlVol = (float)Cfg.CtlMemo;
+                                        _lastSrc = (float)Cfg.CtlMemo;
+                                        _memoQuiet = DateTime.Now.AddMilliseconds(900);
+                                        LastNote = L.F("还原记忆音量 {0:0}% -> 手柄 {1:0}%",
+                                            sv * 100, Cfg.CtlMemo * 100);
+                                        Log.WriteRaw(LastNote);
+                                    }
+                                    else if (Cfg.CtlMemo < 0)
+                                    {
+                                        // 稳定 1.5 秒后才学基准，避开 Windows 刚连上给的 100% 瞬态
+                                        Cfg.CtlMemo = sv;
+                                        _memoQuiet = DateTime.Now.AddMilliseconds(300);
+                                        if (MemoChanged != null) MemoChanged();
+                                        LastNote = L.F("记住手柄音量 {0:0}%", sv * 100);
+                                        Log.WriteRaw(LastNote);
+                                    }
+                                }
+                                else if (DateTime.Now >= _memoQuiet && Math.Abs(sv - Cfg.CtlMemo) > 0.005f)
+                                {
+                                    // 状态期间你自己调了音量 → 更新记忆值
+                                    Cfg.CtlMemo = sv;
+                                    LastNote = L.F("记住手柄音量 {0:0}%", sv * 100);
+                                    Log.WriteRaw(LastNote);
+                                    if (MemoChanged != null) MemoChanged();
+                                }
+                            }
+                        }
+                        else if (_targetId != null)
+                        {
+                            // 正常同步：外放 → 手柄
                             _selfApplied = false;      // 离开了"手柄=默认设备"状态，下次进入要重新还原
+                            _selfDefaultSince = DateTime.MinValue;
+                            _selfDefaultInitial = -1f;
                             CtlVol = ReadVol(_targetId);
                             if (CtlVol < 0) { _targetId = null; CtlId = ""; _cache.Clear(); throw new Exception("目标端点失效"); }
 
@@ -1231,45 +1305,12 @@ namespace DualSync
                         }
                         else
                         {
-                            // 手柄自己就是默认播放设备：这时"系统音量"就是手柄音量，
-                            // 同步逻辑整块跳过（否则会自我引用），只做记忆值的还原/记录
-                            CtlVol = sv;
-                            _lastSrc = sv;
-                            if (Cfg.RememberCtl && !Paused && sv >= 0f)
-                            {
-                                if (!_selfApplied)
-                                {
-                                    _selfApplied = true;
-                                    if (Cfg.CtlMemo >= 0 && Math.Abs(Cfg.CtlMemo - sv) > 0.01f)
-                                    {
-                                        // 有记忆值且与当前不同 → 还原成上次你调到的音量
-                                        WriteVol(srcId, (float)Cfg.CtlMemo);
-                                        CtlVol = (float)Cfg.CtlMemo;
-                                        _lastSrc = (float)Cfg.CtlMemo;
-                                        _memoQuiet = DateTime.Now.AddMilliseconds(900);
-                                        LastNote = L.F("还原记忆音量 {0:0}% -> 手柄 {1:0}%",
-                                            sv * 100, Cfg.CtlMemo * 100);
-                                        Log.WriteRaw(LastNote);
-                                    }
-                                    else if (Cfg.CtlMemo < 0)
-                                    {
-                                        // 第一次进入这个状态：把当前值记为基准，下次才能还原
-                                        Cfg.CtlMemo = sv;
-                                        _memoQuiet = DateTime.Now.AddMilliseconds(300);
-                                        if (MemoChanged != null) MemoChanged();
-                                        LastNote = L.F("记住手柄音量 {0:0}%", sv * 100);
-                                        Log.WriteRaw(LastNote);
-                                    }
-                                }
-                                else if (DateTime.Now >= _memoQuiet && Math.Abs(sv - Cfg.CtlMemo) > 0.005f)
-                                {
-                                    // 状态期间你自己调了音量 → 更新记忆值
-                                    Cfg.CtlMemo = sv;
-                                    LastNote = L.F("记住手柄音量 {0:0}%", sv * 100);
-                                    Log.WriteRaw(LastNote);
-                                    if (MemoChanged != null) MemoChanged();
-                                }
-                            }
+                            // 手柄未连接 / 刚断开：只跟踪默认设备音量，绝不写任何音量
+                            _selfApplied = false;
+                            _selfDefaultSince = DateTime.MinValue;
+                            _selfDefaultInitial = -1f;
+                            CtlVol = -1f;
+                            _lastSrc = sv; _lastMute = sm; _lastSrcId = srcId;
                         }
                     }
                     catch (Exception ex)
@@ -1318,17 +1359,20 @@ namespace DualSync
             catch { return false; }
         }
 
-        private void RunGuard(string srcId)
+        /// <returns>本轮是否真的切换了默认播放设备；为 true 时本轮后续代码必须跳过，因为 srcId 已过期。</returns>
+        private bool RunGuard(string srcId)
         {
             DateTime now = DateTime.Now;
 
             // 1) 顺手学「首选设备」：此刻默认设备不是手柄，那它就是你的真实外放。
             //    只在你改了默认设备时才会走到这里，不增加每轮开销。
+            //    虚拟端点（Steam Streaming / 虚拟声卡等）会被游戏临时切上来，不能学成首选。
             if (Cfg.GuardAuto && srcId != null && srcId.Length > 0 &&
                 srcId != CtlId && srcId != Cfg.GuardPref)
             {
                 string nm = AudioCore.NameOf(_en, srcId);
-                if (nm.Length > 0 && !NameIsCtl(nm) && AudioCore.IsActive(_en, srcId))
+                if (nm.Length > 0 && !NameIsCtl(nm) && !VirtualHint.IsMatch(nm) &&
+                    AudioCore.IsActive(_en, srcId))
                 {
                     Cfg.GuardPref = srcId;
                     Cfg.GuardPrefName = nm;
@@ -1341,7 +1385,7 @@ namespace DualSync
             if (Cfg.GuardPrefName.Length > 0) PrefName = Cfg.GuardPrefName;
             PrefIsDefault = (Cfg.GuardPref.Length > 0 && srcId == Cfg.GuardPref);
 
-            if (!Cfg.GuardOn) return;
+            if (!Cfg.GuardOn) return false;
 
             // 2) 手柄刚连上：系统若把默认设备抢回手柄，这里切回去（最多试 3 次）
             if (_guardUntil > now)
@@ -1356,6 +1400,7 @@ namespace DualSync
                         _guardUntil = DateTime.MinValue;
                         _srcStale = true;
                         _nameForId = null;
+                        return true;
                     }
                     else if (_guardTries >= 3)
                     {
@@ -1368,7 +1413,7 @@ namespace DualSync
                         }
                     }
                 }
-                return;
+                return false;
             }
 
             // 3) 手柄刚断开：延迟 1.2 秒等端点列表稳定，再确保回到首选设备
@@ -1380,8 +1425,10 @@ namespace DualSync
                 {
                     _srcStale = true;
                     _nameForId = null;
+                    return true;
                 }
             }
+            return false;
         }
 
         private bool SwitchToPref(string why)
@@ -1482,6 +1529,11 @@ namespace DualSync
                 LastNote = note;
                 LastGuard = note;
                 ForceResync();
+                // ForceResync 会清 _selfApplied；必须在它之后重新置位，
+                // 否则主循环下一轮会再按记忆值还原一次，覆盖掉刚应用的结果
+                _selfApplied = true;
+                _selfDefaultSince = DateTime.Now;
+                _selfDefaultInitial = (float)Cfg.CtlMemo;
                 return note;
             }
             catch (Exception ex) { return L.F("切换失败：{0}", ex.Message); }

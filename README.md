@@ -37,7 +37,7 @@ DualSync 常驻后台（默认每 150 ms 看一眼），把前者的音量经可
 
 ## 下载与校验
 
-从 GitHub Releases 下载 `DualSync.exe`（当前 **v2.11.0**），同一 Release 里附 `SHA256SUMS.txt`。本地校验：
+从 GitHub Releases 下载 `DualSync.exe`（当前 **v2.11.1**），同一 Release 里附 `SHA256SUMS.txt`。本地校验：
 
 ```powershell
 (Get-FileHash .\DualSync.exe -Algorithm SHA256).Hash
