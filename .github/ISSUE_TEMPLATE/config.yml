@@ -1,0 +1,4 @@
+# contact_links 的 url 必须是绝对 URL（相对路径不会被解析）。仓库地址确定后，
+# 可在这里加上「私有安全报告」「Discussions 问答」「docs 文档」三条入口。
+# 目前这些渠道的说明分别写在 SECURITY.md 与 README.md 中。
+blank_issues_enabled: false

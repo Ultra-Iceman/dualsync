@@ -1,0 +1,25 @@
+# 运行期生成的个人配置：含本机音频端点 ID、声卡名和音量习惯，绝不入库。
+# 请改用 config.example.json 作为模板。
+config.json
+
+# 编译产物：主仓库只放源码，exe 由 GitHub Actions 构建并上传到 Release。
+*.exe
+
+# 运行期数据与日志（默认写在 %LOCALAPPDATA%\DualSync\，此处一并防误提交）
+*.log
+app.lock
+port.txt
+
+# 本地工具与编辑器
+.workbuddy/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# 构建中间产物
+bin/
+obj/

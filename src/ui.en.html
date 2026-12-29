@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DualSync</title>
+<script>var DS_TOKEN="__DS_TOKEN__";var DS_LANG="__DS_LANG__";</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%232b6fb8'/%3E%3Cpath%20d='M10%2013h4l5-4v14l-5-4h-4z'%20fill='%23fff'/%3E%3Cpath%20d='M22%2012a6%206%200%200%201%200%208'%20stroke='%23fff'%20stroke-width='2'%20fill='none'%20stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0d0f14; --card:#151922; --card2:#11151c; --line:#232a36;
+    --text:#e8ecf3; --muted:#8b94a8; --dim:#5d667a;
+    --accent:#4aa8ff; --accent2:#2f7fd6; --ok:#39d98a; --warn:#ffb340;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #17202e 0%, var(--bg) 55%) no-repeat, var(--bg);
+    color:var(--text); font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    min-height:100vh; padding:32px 20px 40px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#2b6fb8,#4aa8ff);
+        display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 14px rgba(74,168,255,.25)}
+  h1{font-size:17px;font-weight:600;letter-spacing:.2px}
+  .sub{font-size:12px;color:var(--dim)}
+  .pill{display:flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);
+        border-radius:999px;background:var(--card);font-size:13px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(57,217,138,.8)}
+  .dot.off{background:var(--warn);box-shadow:0 0 8px rgba(255,179,64,.7)}
+  .dot.idle{background:var(--dim);box-shadow:none}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .label{font-size:11.5px;letter-spacing:.6px;color:var(--dim);text-transform:uppercase;margin-bottom:9px}
+  .devname{font-size:14.5px;font-weight:600;margin-bottom:14px;min-height:22px;
+           overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar{height:7px;border-radius:6px;background:#0a0d12;overflow:hidden;position:relative;border:1px solid #1b2230}
+  .bar i{display:block;height:100%;width:0%;border-radius:6px;
+         background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .18s ease}
+  .bar.mute i{background:linear-gradient(90deg,#4a3a1a,var(--warn))}
+  .row{display:flex;align-items:baseline;justify-content:space-between;margin-top:9px}
+  .num{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .num small{font-size:12px;color:var(--dim);margin-left:3px;font-weight:400}
+  .tag{font-size:11.5px;color:var(--dim)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px 14px;margin-bottom:14px}
+  .panel h2{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.4px;
+            padding:14px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .field{display:flex;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid #1a2029}
+  .field:last-child{border-bottom:none}
+  .field .k{flex:0 0 130px;font-size:13.5px}
+  .field .k em{display:block;font-style:normal;font-size:11.5px;color:var(--dim);margin-top:2px}
+  .field .v{flex:1;display:flex;align-items:center;gap:12px;justify-content:flex-end}
+  input[type=range]{-webkit-appearance:none;width:100%;max-width:260px;height:4px;border-radius:4px;
+    background:#0a0d12;outline:none;border:1px solid #1b2230}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--accent);cursor:pointer;box-shadow:0 0 0 4px rgba(74,168,255,.14)}
+  input[type=number],select,input[type=text]{
+    background:#0a0d12;border:1px solid var(--line);color:var(--text);border-radius:8px;
+    padding:7px 10px;font:13px/1.4 inherit;outline:none}
+  input[type=number]{width:74px;text-align:right;font-variant-numeric:tabular-nums}
+  input[type=text]{width:100%;max-width:280px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  input:focus,select:focus{border-color:var(--accent2)}
+  .sw{position:relative;width:42px;height:23px;border-radius:999px;background:#0a0d12;border:1px solid var(--line);
+      cursor:pointer;transition:.18s;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:2.5px;left:3px;width:16px;height:16px;border-radius:50%;
+             background:#6b7488;transition:.18s}
+  .sw.on{background:rgba(74,168,255,.22);border-color:var(--accent2)}
+  .sw.on::after{left:21px;background:var(--accent)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;padding:14px 18px;
+           background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+  button{font:13px inherit;padding:9px 16px;border-radius:9px;border:1px solid var(--line);
+         background:#1b2029;color:var(--text);cursor:pointer;transition:.15s}
+  button:hover{background:#222834;border-color:#2f3a4a}
+  button.primary{background:linear-gradient(180deg,#4aa8ff,#2f7fd6);border-color:#2f7fd6;color:#08121c;font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+  button.danger{color:#ff8f8f;border-color:#41262a}
+  button.danger:hover{background:#2a181b}
+  .spacer{flex:1}
+  .log{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+       font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);
+       max-height:180px;overflow:auto;line-height:1.75}
+  .log div{white-space:pre-wrap;word-break:break-all}
+  .log div:last-child{color:var(--text)}
+  footer{color:var(--dim);font-size:11.5px;text-align:center;line-height:1.9;margin-top:6px}
+  footer code{background:#151922;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px}
+  .hint{font-size:11.5px;color:var(--dim)}
+  .curvewrap{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:2px}
+  #curve{width:100%;height:232px;display:block;touch-action:none;cursor:crosshair}
+  .curvefoot{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px}
+  .presets{display:flex;gap:7px;flex-wrap:wrap}
+  .presets button{padding:6px 11px;font-size:12px;border-radius:8px;background:#161b24}
+  .presets button.on{border-color:var(--accent2);color:var(--accent);background:rgba(74,168,255,.10)}
+  .curveinfo{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+             white-space:nowrap}
+  .curveinfo b{color:var(--text);font-weight:600}
+  button.small{padding:6px 11px;font-size:12px;border-radius:8px;background:#161b24}
+  .dev{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+       font-family:ui-monospace,Consolas,monospace;font-size:11.8px;color:var(--muted);line-height:1.8;
+       max-height:240px;overflow:auto;margin:0 0 13px;white-space:pre-wrap;word-break:break-all}
+  .dev b{color:var(--text);font-weight:600}
+  .dev i{font-style:normal;color:var(--ok)}
+  .dev s{text-decoration:none;color:var(--warn)}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 0 6px}
+  @media(max-width:720px){.quick{grid-template-columns:repeat(2,1fr)}}
+  .quick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;
+                border-radius:12px;background:#161b24;border:1px solid var(--line);text-align:left}
+  .quick button:hover{background:#1c222d;border-color:#2f3a4a}
+  .quick button b{font-size:13.5px;font-weight:600}
+  .quick button span{font-size:11.5px;color:var(--dim);line-height:1.45;
+                     max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quick button.on{border-color:var(--accent2);background:rgba(74,168,255,.10)}
+  .quick button.on b{color:var(--accent)}
+  .quick button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🔊</div>
+      <div>
+        <h1>DualSync</h1>
+        <div class="sub">Controller speaker follows the Windows default playback device</div>
+      </div>
+    </div>
+    <div class="pill"><i class="dot" id="dot"></i><span id="stateText">Connecting…</span></div>
+    <button class="small" id="langBtn" style="margin-left:8px" title="Switch language"></button>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Sync source · default playback device</div>
+      <div class="devname" id="srcName">—</div>
+      <div class="bar" id="srcBar"><i></i></div>
+      <div class="row"><div class="num" id="srcVol">—<small>%</small></div><div class="tag" id="srcTag"></div></div>
+    </div>
+    <div class="card">
+      <div class="label">Sync target · controller speaker</div>
+      <div class="devname" id="ctlName">—</div>
+      <div class="bar" id="ctlBar"><i></i></div>
+      <div class="row"><div class="num" id="ctlVol">—<small>%</small></div><div class="tag" id="ctlTag"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Quick actions</h2>
+    <div class="quick">
+      <button id="qEar"><b>Listen on controller</b><span>switch default device + restore remembered volume</span></button>
+      <button id="qBack"><b>Switch back to speakers</b><span id="qBackSub">—</span></button>
+      <button id="qPause"><b>Pause sync</b><span>keeps running</span></button>
+      <button id="qResync"><b>Resync now</b><span>force an alignment after a device switch</span></button>
+    </div>
+    <div class="hint" id="qHint" style="padding-bottom:6px">—</div>
+  </div>
+
+  <div class="panel">
+    <h2>Sync settings</h2>
+
+    <div class="field">
+      <div class="k">Volume multiplier<em>raise this if the controller speaker is too quiet</em></div>
+      <div class="v">
+        <input type="range" id="scale" min="0.5" max="3" step="0.05">
+        <input type="number" id="scaleNum" min="0.1" max="4" step="0.05">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">Polling interval<em>lower is more responsive</em></div>
+      <div class="v">
+        <select id="interval">
+          <option value="80">80 ms · very responsive</option>
+          <option value="100">100 ms</option>
+          <option value="150">150 ms · recommended</option>
+          <option value="250">250 ms</option>
+          <option value="400">400 ms · low power</option>
+          <option value="700">700 ms</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">Endpoint match<em>regex; change it for other controllers</em></div>
+      <div class="v"><input type="text" id="match" placeholder="DualSense|Wireless Controller"></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Anti-tamper<em>pull back when a game changes controller volume</em></div>
+      <div class="v"><div class="sw" id="enforce"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Mute sync<em>set controller volume to zero when the system is muted</em></div>
+      <div class="v"><div class="sw" id="muteSync"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Mute controller speaker<em id="hpHint">stay silent when the default device becomes headphones</em></div>
+      <div class="v">
+        <select id="hpMode">
+          <option value="0">Auto (by device form factor)</option>
+          <option value="1">Always mute controller</option>
+          <option value="2">Off</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">Start with Windows<em>creates a Startup folder shortcut</em></div>
+      <div class="v"><div class="sw" id="autostart"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Remember controller volume<em id="memoHint">remember the volume you set while the controller is the default device</em></div>
+      <div class="v"><div class="sw" id="rememberCtl"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Global hotkey<em id="hkHint">pause / resume</em></div>
+      <div class="v"><div class="sw" id="hotkey"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Defaultdevice</h2>
+
+    <div class="field">
+      <div class="k">Default-device guard<em id="guardHint">prevent Windows from Windows making the controller the default device on reconnect</em></div>
+      <div class="v"><div class="sw" id="guardOn"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="k">Preferred device<em id="prefHint">where audio should go when it is not the controller</em></div>
+      <div class="v">
+        <select id="prefDev" style="max-width:320px;width:100%"></select>
+        <button class="small" id="prefRefresh">Refresh</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">One-click switch<em id="toggleHint">switch between the controller and the preferred device</em></div>
+      <div class="v">
+        <button class="small" id="switchNow">Switch now</button>
+        <div class="sw" id="toggleKey"></div>
+      </div>
+    </div>
+
+    <div class="hint" style="margin-top:6px">
+      Windows remembers the last default playback device. Once you set the controller as default to use its headphone jack, the next time it connects
+      (even without headphones) Windows makes it the default again and audio comes out of the tiny controller speaker. The guard checks only at these two moments:
+      <b>controller just connected</b>、<b>controller just disconnected</b>; if the default device lands on the controller, switch back to the preferred device above.
+      It stays completely passive the rest of the time —— A default device you pick manually (to use headphones) is never overridden.
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Manual mode</h2>
+
+    <div class="field">
+      <div class="k">Target device<em>change this device's volume directly</em></div>
+      <div class="v">
+        <select id="manDev" style="max-width:340px;width:100%"></select>
+        <button class="small" id="manRefresh">Refresh</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">Volume<em id="manHint">applies as you drag</em></div>
+      <div class="v">
+        <input type="range" id="manVol" min="0" max="100" step="1" value="50">
+        <span id="manVolText" style="font-variant-numeric:tabular-nums;min-width:46px;text-align:right">—</span>
+      </div>
+    </div>
+
+    <div class="hint" style="margin-top:6px">
+      Manual mode changes the device's own volume, bypassing the curve and multiplier. Adjusting the controller automatically pauses sync,
+      click Resync now or press Ctrl+Alt+P。
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Volume mapping curve</h2>
+
+    <div class="field">
+      <div class="k">Enable custom curve<em>quieter lows, fuller highs</em></div>
+      <div class="v"><div class="sw" id="curveOn"></div></div>
+    </div>
+
+    <div class="curvewrap" style="margin-top:12px">
+      <canvas id="curve"></canvas>
+    </div>
+
+    <div class="curvefoot">
+      <div class="presets" id="presets">
+        <button data-preset="linear">Linear 1:1</button>
+        <button data-preset="softlow">Soften lows</button>
+        <button data-preset="hardlow">Heavy low cut</button>
+        <button data-preset="scurve">S Curve</button>
+        <button data-preset="invlow">Louder lows</button>
+      </div>
+      <div class="curveinfo" id="curveInfo">—</div>
+    </div>
+
+    <div class="hint" style="margin-top:7px">
+      X-axis = system volume, Y-axis = controller output. Drag nodes to edit, double-click empty space to add one, right-click a node to remove it.
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="save">Save and apply</button>
+    <button id="resync">Resync now</button>
+    <button id="pause">Pause sync</button>
+    <div class="spacer"></div>
+    <button id="export">Export settings</button>
+    <button id="import">Import settings</button>
+    <button id="reset">Restore defaults</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <button id="log">Log</button>
+    <button class="danger" id="uninstall">Clean up and uninstall</button>
+    <button class="danger" id="quit">Exit</button>
+  </div>
+
+  <div class="panel">
+    <h2 style="display:flex;align-items:center;gap:10px">
+      Developer options
+      <button class="small" id="devToggle" style="margin-left:auto">Expand</button>
+    </h2>
+
+    <div id="devBody" hidden>
+      <div class="field">
+        <div class="k">Write log to disk<em>off keeps it in memory only; the UI log still works</em></div>
+        <div class="v"><div class="sw" id="logToDisk"></div></div>
+      </div>
+
+      <div class="field">
+        <div class="k">Verbose log<em>log every config change and action</em></div>
+        <div class="v"><div class="sw" id="verbose"></div></div>
+      </div>
+
+      <div class="field">
+        <div class="k">Diagnostics<em>Resources / Time per cycle / Log size</em></div>
+        <div class="v">
+          <button class="small" id="diagLoad">Reading</button>
+          <button class="small" id="diagSave">Download report</button>
+        </div>
+      </div>
+      <div class="dev" id="diagBox" hidden></div>
+
+      <div class="field">
+        <div class="k">Playback endpoint list<em>marks the one matching the regex</em></div>
+        <div class="v"><button class="small" id="epLoad">list all endpoints</button></div>
+      </div>
+      <div class="dev" id="epBox" hidden></div>
+
+      <div class="field">
+        <div class="k">Force re-enumeration<em>use when a newly plugged device is not detected</em></div>
+        <div class="v"><button class="small" id="reprobe">re-probe endpoints</button></div>
+      </div>
+
+      <div class="field">
+        <div class="k">Default-device guard<em>run the controller-just-connected check once now</em></div>
+        <div class="v"><button class="small" id="guardCheck">Run once</button></div>
+      </div>
+
+      <div class="field">
+        <div class="k">Tray icon<em>redraw when the icon color does not match the taskbar</em></div>
+        <div class="v"><button class="small" id="iconRepaint">Repaint now</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="padding-top:0;padding-bottom:16px">
+    <h2 style="margin-bottom:12px">Runtime log</h2>
+    <div class="log" id="logBox"></div>
+  </div>
+
+  <footer>
+    Portable · Settings live in exe next to the exe <code>config.json</code>; moving the folder keeps your settings<br>
+    Runtime data (logs/lock/port) lives in <code>%LOCALAPPDATA%\DualSync</code>; removed on uninstall
+  </footer>
+</div>
+
+<script>
+(function () {
+  var dirty = false;
+  var stopped = false;
+  var el = function (id) { return document.getElementById(id); };
+  var state = null;
+  var logSig = '';
+  var lastCfg = null;         // last server config: used to repopulate the preferred-device dropdown
+  var prefTouched = false;    // the user changed Preferred device in this session
+
+  function pct(v) { return v < 0 ? '—' : Math.round(v * 100) + ''; }
+
+  // device name too long ("Speakers (Steam Streaming Speakers)") wraps to four lines in the sidebar, so shorten it for display
+  function shortName(n) {
+    if (!n) return '';
+    var s = String(n).replace(/^(Speakers|Headphones|Headset|Speakers|Headphones)\s*/, '');
+    s = s.replace(/[（(](.*?)[）)]/g, '$1').trim();
+    return s.length > 26 ? s.slice(0, 25) + '…' : s;
+  }
+
+  function paint(s) {
+    state = s;
+    var FORM = { 0:'Unknown', 1:'Speakers', 2:'Line out', 3:'Headphones', 4:'Microphone', 5:'Headset',
+                 6:'Handset', 7:'Digital passthrough', 8:'SPDIF', 9:'HDMI/DP' };
+    var hint = 'Current default device form factor:' + (FORM[s.srcForm] || ('#' + s.srcForm));
+    if (s.hpActive) hint += ' · controller muted';
+    el('hpHint').textContent = hint;
+    // Remembered volume / actual hotkey state (more telling than the toggle itself)
+    var memo = s.cfg.ctlMemo;
+    el('memoHint').textContent = !s.cfg.rememberCtl ? 'Off'
+      : (memo >= 0
+          ? 'Remembered ' + Math.round(memo * 100) + '%' + (s.selfDefault ? ' · controller is currently the default device' : '')
+          : 'nothing recorded yet');
+    el('hkHint').textContent = !s.cfg.hotkey ? 'Off'
+      : (s.hotkeyOk ? (s.hotkeyKey || '') + ' pause/resume · Registered'
+                    : 'Registration failed · all candidate keys are taken');
+    lastCfg = s.cfg;
+    el('guardHint').textContent = !s.cfg.guardOn ? 'Off · reconnecting may let Windows make the controller default again'
+      : (s.prefName ? 'On · on controller connect / switch back to the preferred device on disconnect'
+                    : 'On · no preferred device yet; it is learned the next time you use speakers');
+    el('prefHint').textContent = s.prefName
+      ? 'Current:' + shortName(s.prefName) + (s.prefIsDefault ? '(in use)' : '')
+      : 'no preferred device learned yet';
+    el('toggleHint').textContent = s.cfg.toggleKey === false ? 'Hotkeys disabled'
+      : (s.toggleKeyOk ? (s.toggleKeyKey || '') + ' · controller / toggle outputs'
+                       : 'Hotkey registration failed · all candidate keys are taken');
+
+    // Quick-action state: is the controller, the speakers, or something else the default device?
+    var mode = !s.ctlLocked ? -1 : (s.selfDefault ? 1 : (s.prefIsDefault ? 0 : 2));
+    el('qEar').classList.toggle('on', mode === 1);
+    el('qEar').disabled = (mode === -1);
+    el('qBack').classList.toggle('on', mode === 0);
+    el('qBack').disabled = !s.prefName;
+    el('qBackSub').textContent = s.prefName ? shortName(s.prefName) : 'no preferred device yet';
+    var qp = el('qPause');
+    qp.classList.toggle('on', !!s.paused);
+    qp.querySelector('b').textContent = s.paused ? 'Resume sync' : 'Pause sync';
+    qp.querySelector('span').textContent = 'keeps running' + (s.hotkeyKey ? ' · ' + s.hotkeyKey : '');
+    el('qHint').textContent = mode === 1 ? 'Current: audio on controller (headphones)'
+      : mode === 0 ? 'Current: audio on speakers'
+      : mode === 2 ? 'Current: default device is something else'
+      : 'Current: controller not connected';
+    el('srcName').textContent = s.srcName || '(no default device found)';
+    el('ctlName').textContent = s.ctlName || '(controller not connected)';
+    el('srcVol').innerHTML = pct(s.srcVol) + '<small>%</small>';
+    el('ctlVol').innerHTML = pct(s.ctlVol) + '<small>%</small>';
+    el('srcBar').firstElementChild.style.width = Math.max(0, Math.min(100, s.srcVol * 100)) + '%';
+    el('ctlBar').firstElementChild.style.width = Math.max(0, Math.min(100, s.ctlVol * 100)) + '%';
+    el('srcBar').classList.toggle('mute', !!s.srcMute);
+    el('srcTag').textContent = s.srcMute ? 'Muted' : '';
+    el('ctlTag').textContent = s.ctlLocked ? '' : 'Disconnected';
+
+    var d = el('dot'), t = el('stateText');
+    if (!s.running) { d.className = 'dot idle'; t.textContent = 'Stopped'; }
+    else if (s.paused) { d.className = 'dot off'; t.textContent = 'Paused'; }
+    else if (!s.ctlLocked) { d.className = 'dot off'; t.textContent = 'Running · Waiting for controller'; }
+    else { d.className = 'dot'; t.textContent = 'Running'; }
+
+    el('pause').textContent = s.paused ? 'Resume sync' : 'Pause sync';
+
+    if (!dirty) {
+      applyForm(s.cfg);
+    }
+    if (!document.hidden) draw();   // the canvas is hidden in a background tab, no need to redraw
+    // rebuild the log box only when its content actually changed: every 900ms rebuilding hundreds of nodes noticeably eats CPU
+    var arr = s.log || [];
+    var sig = arr.length + '|' + (arr.length ? arr[arr.length - 1] : '');
+    if (sig !== logSig) {
+      logSig = sig;
+      var box = el('logBox');
+      box.innerHTML = '';
+      arr.forEach(function (line) {
+        var d2 = document.createElement('div');
+        d2.textContent = line;
+        box.appendChild(d2);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  var formInit = false;
+  function applyForm(c) {
+    if (!c) return;
+    var ae = document.activeElement;
+    if (ae !== el('scale')) el('scale').value = c.scale;
+    if (ae !== el('scaleNum')) el('scaleNum').value = c.scale.toFixed(2);
+    if (ae !== el('interval')) el('interval').value = String(c.intervalMs);
+    if (!formInit && ae !== el('match')) el('match').value = c.match;
+    setSw('enforce', c.enforce);
+    setSw('muteSync', c.muteSync);
+    setSw('curveOn', c.curveOn);
+    setSw('autostart', c.autostart);
+    setSw('logToDisk', c.logToDisk !== false);
+    setSw('verbose', !!c.verbose);
+    setSw('rememberCtl', c.rememberCtl !== false);
+    setSw('hotkey', c.hotkey !== false);
+    setSw('guardOn', c.guardOn !== false);
+    setSw('toggleKey', c.toggleKey !== false);
+    if (document.activeElement !== el('prefDev')) setPrefFromCfg(c);
+    el('hpMode').value = String(c.headphoneMode);
+    // curve points come from the server (do not overwrite while dragging or with pending local edits)
+    if (dragging < 0 && c.curve) {
+      var np = parseCurve(c.curve);
+      if (curveStr(np) !== curveStr(pts)) { pts = np; }
+    }
+    formInit = true;
+  }
+
+  function setSw(id, on) { el(id).classList.toggle('on', !!on); }
+  function getSw(id) { return el(id).classList.contains('on'); }
+
+  ['enforce', 'muteSync', 'curveOn', 'autostart', 'logToDisk', 'verbose', 'rememberCtl', 'hotkey', 'guardOn', 'toggleKey'].forEach(function (id) {
+    el(id).addEventListener('click', function () {
+      el(id).classList.toggle('on');
+      apply();
+    });
+  });
+  el('scale').addEventListener('input', function () {
+    el('scaleNum').value = parseFloat(this.value).toFixed(2);
+    apply();
+  });
+  el('scaleNum').addEventListener('input', function () {
+    var v = parseFloat(this.value);
+    if (!isNaN(v)) el('scale').value = v;
+    apply();
+  });
+  el('interval').addEventListener('change', apply);
+  el('hpMode').addEventListener('change', apply);
+  el('match').addEventListener('change', apply);
+
+  function cfgFromForm() {
+    var iv = parseInt(el('interval').value, 10);
+    if (!el('interval').value || isNaN(iv)) iv = 150;
+    var c = {
+      scale: Math.max(0.1, Math.min(4, parseFloat(el('scaleNum').value) || 1)),
+      intervalMs: iv,
+      match: el('match').value.trim() || 'DualSense|Wireless Controller',
+      enforce: getSw('enforce'),
+      muteSync: getSw('muteSync'),
+      curveOn: getSw('curveOn'),
+      curve: curveStr(pts),
+      headphoneMode: parseInt(el('hpMode').value, 10),
+      autostart: getSw('autostart'),
+      logToDisk: getSw('logToDisk'),
+      verbose: getSw('verbose'),
+      rememberCtl: getSw('rememberCtl'),
+      hotkey: getSw('hotkey'),
+      guardOn: getSw('guardOn'),
+      toggleKey: getSw('toggleKey')
+    };
+    // preferred device: not sent in auto mode guardPrefso the server keeps learning; only send when pinned manually
+    var sel = el('prefDev');
+    var pv = sel.value;
+    var auto = pv === '' ? !!(lastCfg && lastCfg.guardAuto) : (pv === '__auto');
+    c.guardAuto = auto;
+    if (auto) { if (prefTouched) c.guardPref = ''; }
+    else if (pv) {
+      c.guardPref = pv;
+      var op = sel.options[sel.selectedIndex];
+      c.guardPrefName = (op && op.getAttribute('data-name')) || op.textContent || '';
+    }
+    return c;
+  }
+
+  // live updates: always keep1 in flight + 1 pending, so dragging neither floods nor loses the last value
+  var sending = false, pending = null, flashTimer = null;
+  function flash(text) {
+    el('save').textContent = text;
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { el('save').textContent = 'Save and apply'; }, 1100);
+  }
+  function apply() {
+    dirty = true;
+    pending = cfgFromForm();
+    if (!sending) flush();
+  }
+  function flush() {
+    if (!pending) return;
+    var body = pending;
+    pending = null;
+    sending = true;
+    fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-DualSync-Token': DS_TOKEN },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        sending = false;
+        if (j && j.ok) { dirty = false; prefTouched = false; flash('Applied'); }
+        else { flash('Failed:' + ((j && j.error) || 'Unknown')); }
+        if (pending) flush();
+      })
+      .catch(function () {
+        sending = false;
+        flash('Connection failed');
+        if (pending) flush();
+      });
+  }
+
+  // ================= default device: preferred-device dropdown + One-click switch =================
+  function setPrefFromCfg(c) {
+    if (!c) return;
+    var sel = el('prefDev');
+    if (!sel.options.length) return;
+    var want = (c.guardAuto === false && c.guardPref) ? c.guardPref : '__auto';
+    var has = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === want) { has = true; break; }
+    }
+    sel.value = has ? want : '__auto';
+  }
+
+  function fillPref(list) {
+    var sel = el('prefDev');
+    var keep = sel.value;
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = '__auto';
+    o0.textContent = 'Auto (follows the last speakers used)';
+    sel.appendChild(o0);
+    list.forEach(function (e) {
+      var o = document.createElement('option');
+      o.value = e.id;
+      o.setAttribute('data-name', e.name || '');
+      o.textContent = (e.name || '(Unnamed)') + (e.match ? ' · controller' : '') + (e.default ? ' · current default' : '');
+      sel.appendChild(o);
+    });
+    if (keep && keep !== '__auto') sel.value = keep;
+    setPrefFromCfg(lastCfg);
+  }
+
+  function loadDevices() {
+    fetch('/api/devices', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { fillPref((d && d.endpoints) || []); })
+      .catch(function () { });
+  }
+
+  el('prefDev').addEventListener('change', function () { prefTouched = true; apply(); });
+  el('prefRefresh').addEventListener('click', loadDevices);
+
+  // quick actions: use the same server-side actions as the tray/and hotkeys
+  function quickAct(name) {
+    post('/api/action', { do: name }, function (j) {
+      if (j && j.note) el('qHint').textContent = j.note;
+      loadDevices();
+    });
+  }
+  el('qEar').addEventListener('click', function () { quickAct('earphone-on'); });
+  el('qBack').addEventListener('click', function () { quickAct('earphone-off'); });
+  el('qPause').addEventListener('click', function () {
+    post('/api/action', { do: (state && state.paused) ? 'resume' : 'pause' });
+  });
+  el('qResync').addEventListener('click', function () { post('/api/action', { do: 'resync' }); });
+
+  el('switchNow').addEventListener('click', function () {
+    var b = el('switchNow');
+    b.textContent = 'Switching…';
+    post('/api/action', { do: 'switchdefault' }, function (j) {
+      b.textContent = (j && j.ok) ? 'Switched' : 'Failed';
+      if (j && j.note) el('toggleHint').textContent = j.note;
+      setTimeout(function () { b.textContent = 'Switch now'; }, 1400);
+      loadDevices();
+    });
+  });
+  loadDevices();
+
+  // ================= Volume mapping curve editor =================
+  var canvas = el('curve');
+  var cx = canvas.getContext('2d');
+  var pts = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }];
+  var dragging = -1, hoverIdx = -1, presetKey = '', infoText = '';
+  var PAD = { l: 32, r: 14, t: 12, b: 20 };
+
+  // Presets: coordinates [system volume, controller output], both 0..1
+  var PRESETS = {
+    linear:  [[0, 0], [0.5, 0.5], [1, 1]],
+    softlow: [[0, 0], [0.2, 0.07], [0.4, 0.27], [0.6, 0.49], [0.8, 0.79], [1, 1]],
+    hardlow: [[0, 0], [0.1, 0.02], [0.3, 0.10], [0.5, 0.30], [0.7, 0.60], [0.85, 0.85], [1, 1]],
+    scurve:  [[0, 0], [0.15, 0.04], [0.35, 0.22], [0.5, 0.48], [0.65, 0.75], [0.85, 0.95], [1, 1]],
+    invlow:  [[0, 0], [0.2, 0.30], [0.4, 0.52], [0.6, 0.72], [0.8, 0.89], [1, 1]]
+  };
+
+  function parseCurve(s) {
+    var out = [];
+    (s || '').split(';').forEach(function (seg) {
+      var a = seg.split(',');
+      if (a.length !== 2) return;
+      var x = parseFloat(a[0]), y = parseFloat(a[1]);
+      if (isNaN(x) || isNaN(y)) return;
+      out.push({ x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) });
+    });
+    out.sort(function (a, b) { return a.x - b.x; });
+    return out.length >= 2 ? out : [{ x: 0, y: 0 }, { x: 1, y: 1 }];
+  }
+  function curveStr(list) {
+    return list.map(function (p) { return p.x.toFixed(3) + ',' + p.y.toFixed(3); }).join(';');
+  }
+
+  // shape-preserving monotone cubic interpolation (same as the server CurveMap implementation)
+  // split into prepare-tangents and evaluate steps: drawing a curve samples 160 points,
+  // tangents are computed once to avoid reallocating arrays every frame, which caused GC jitter
+  function pchipPrep(p) {
+    var n = p.length, i;
+    var h = [], d = [], m = [];
+    if (n < 2) return { p: p, m: m };
+    for (i = 0; i < n - 1; i++) {
+      h[i] = p[i + 1].x - p[i].x;
+      d[i] = h[i] > 1e-9 ? (p[i + 1].y - p[i].y) / h[i] : 0;
+    }
+    if (n === 2) { m[0] = m[1] = d[0]; }
+    else {
+      m[0] = d[0]; m[n - 1] = d[n - 2];
+      for (i = 1; i < n - 1; i++) {
+        if (d[i - 1] * d[i] <= 0) m[i] = 0;
+        else {
+          var w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1];
+          m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+        }
+      }
+    }
+    return { p: p, m: m };
+  }
+
+  function pchipEval(prep, x) {
+    var p = prep.p, m = prep.m, n = p.length;
+    if (n < 2) return Math.min(1, Math.max(0, x));
+    if (x <= p[0].x) return p[0].y;
+    if (x >= p[n - 1].x) return p[n - 1].y;
+    var k = 0;
+    while (k < n - 2 && x > p[k + 1].x) k++;
+    var hh = p[k + 1].x - p[k].x;
+    if (hh <= 1e-9) return p[k].y;
+    var t = (x - p[k].x) / hh, t2 = t * t, t3 = t2 * t;
+    var y = (2 * t3 - 3 * t2 + 1) * p[k].y + (t3 - 2 * t2 + t) * hh * m[k]
+          + (-2 * t3 + 3 * t2) * p[k + 1].y + (t3 - t2) * hh * m[k + 1];
+    return Math.min(1, Math.max(0, y));
+  }
+
+  function pchip(p, x) { return pchipEval(pchipPrep(p), x); }
+
+  function applied(v) {
+    var sc = Math.max(0.1, Math.min(4, parseFloat(el('scaleNum').value) || 1));
+    var mapped = getSw('curveOn') ? pchip(pts, v) : v;
+    return Math.min(1, Math.max(0, mapped * sc));
+  }
+
+  function draw() {
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    var dpr = window.devicePixelRatio || 1;
+    var cw = Math.round(w * dpr), chh = Math.round(h * dpr);
+    if (canvas.width !== cw || canvas.height !== chh) { canvas.width = cw; canvas.height = chh; }
+
+    var g = cx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    var L = PAD.l, R = w - PAD.r, T = PAD.t, B = h - PAD.b;
+    function px(v) { return L + v * (R - L); }
+    function py(v) { return B - v * (B - T); }
+    var on = getSw('curveOn');
+
+    g.strokeStyle = '#1b2230'; g.lineWidth = 1;
+    for (var i = 0; i <= 4; i++) {
+      var t = i / 4;
+      g.beginPath(); g.moveTo(px(t), T); g.lineTo(px(t), B); g.stroke();
+      g.beginPath(); g.moveTo(L, py(t)); g.lineTo(R, py(t)); g.stroke();
+    }
+
+    g.fillStyle = '#5d667a'; g.font = '10px ui-monospace,Consolas,monospace';
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    [0, 0.5, 1].forEach(function (t) { g.fillText(Math.round(t * 100) + '', px(t), B + 5); });
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    [0, 0.5, 1].forEach(function (t) { g.fillText(Math.round(t * 100) + '', L - 6, py(t)); });
+
+    g.save();
+    g.setLineDash([4, 4]); g.strokeStyle = '#303a4a'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(px(0), py(0)); g.lineTo(px(1), py(1)); g.stroke();
+    g.restore();
+
+    var N = 160;
+    var prep = pchipPrep(pts);          // compute tangents once
+    g.beginPath();
+    for (var k = 0; k <= N; k++) {
+      var xv = k / N, yv = pchipEval(prep, xv);
+      if (k === 0) g.moveTo(px(xv), py(yv)); else g.lineTo(px(xv), py(yv));
+    }
+    g.strokeStyle = on ? '#4aa8ff' : '#46516a';
+    g.lineWidth = 2; g.lineJoin = 'round';
+    if (!on) { g.save(); g.setLineDash([6, 4]); }
+    g.stroke();
+    if (!on) { g.restore(); }
+
+    g.lineTo(px(1), py(0)); g.lineTo(px(0), py(0)); g.closePath();
+    g.fillStyle = on ? 'rgba(74,168,255,.10)' : 'rgba(90,104,130,.07)';
+    g.fill();
+
+    if (state && state.srcVol >= 0) {
+      var sv = state.srcVol, out = applied(sv);
+      g.save();
+      g.setLineDash([3, 3]); g.strokeStyle = 'rgba(57,217,138,.5)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(px(sv), py(0)); g.lineTo(px(sv), py(out)); g.stroke();
+      g.restore();
+      g.beginPath(); g.arc(px(sv), py(out), 4.5, 0, Math.PI * 2);
+      g.fillStyle = '#39d98a'; g.fill();
+    }
+
+    for (var j = 0; j < pts.length; j++) {
+      var r = (j === hoverIdx || j === dragging) ? 6.5 : 5;
+      g.beginPath(); g.arc(px(pts[j].x), py(pts[j].y), r, 0, Math.PI * 2);
+      g.fillStyle = '#0d0f14'; g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = (j === dragging) ? '#39d98a' : (on ? '#4aa8ff' : '#5d667a');
+      g.stroke();
+    }
+
+    updateInfo();
+    paintPreset();
+  }
+
+  function updateInfo() {
+    var txt;
+    if (!getSw('curveOn')) txt = 'Curve disabled · linear 1:1 follow';
+    else if (!state || !(state.srcVol >= 0)) txt = '—';
+    else txt = 'system ' + Math.round(state.srcVol * 100) + '% → controller <b>' +
+      Math.round(applied(state.srcVol) * 100) + '%</b>';
+    if (txt !== infoText) { infoText = txt; el('curveInfo').innerHTML = txt; }
+  }
+
+  function paintPreset() {
+    var bs = el('presets').children;
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('on', getSw('curveOn') && bs[i].getAttribute('data-preset') === presetKey);
+    }
+  }
+
+  function hitTest(pxv, pyv) {
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    var L = PAD.l, R = w - PAD.r, T = PAD.t, B = h - PAD.b;
+    for (var i = 0; i < pts.length; i++) {
+      var x = L + pts[i].x * (R - L), y = B - pts[i].y * (B - T);
+      if ((pxv - x) * (pxv - x) + (pyv - y) * (pyv - y) <= 15 * 15) return i;
+    }
+    return -1;
+  }
+  function toData(pxv, pyv) {
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    var L = PAD.l, R = w - PAD.r, T = PAD.t, B = h - PAD.b;
+    return { x: (pxv - L) / (R - L), y: (B - pyv) / (B - T) };
+  }
+
+  // while dragging use rAF coalesced redraw: one draw per frame, nodes stay under the cursor
+  var rafPending = false;
+  function redraw() {
+    if (rafPending) return;
+    rafPending = true;
+    var run = function () { rafPending = false; draw(); };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run); else setTimeout(run, 16);
+  }
+
+  // at most ~12 times/second (the server writes config each time), much cheaper than every mousemove ;
+  // one final send on release guarantees the last value arrives
+  var dragSentAt = 0;
+  function applyDrag() {
+    var now = Date.now();
+    if (now - dragSentAt < 80) {
+      clearTimeout(applyDrag._t);
+      applyDrag._t = setTimeout(function () { dragSentAt = Date.now(); apply(); }, 80 - (now - dragSentAt));
+      return;
+    }
+    dragSentAt = now;
+    apply();
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var i = hitTest(e.clientX - r.left, e.clientY - r.top);
+    if (i >= 0) {
+      dragging = i;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+      draw();
+    }
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (dragging >= 0) {
+      var d = toData(mx, my);
+      var y = Math.min(1, Math.max(0, d.y));
+      var x;
+      if (dragging === 0) x = 0;
+      else if (dragging === pts.length - 1) x = 1;
+      else x = Math.min(pts[dragging + 1].x - 0.006, Math.max(pts[dragging - 1].x + 0.006, d.x));
+      pts[dragging].x = x; pts[dragging].y = y;
+      if (!getSw('curveOn')) el('curveOn').classList.add('on');
+      redraw();          // ← key: redraw immediately instead of waiting for the next poll
+      applyDrag();
+      return;
+    }
+    var hv = hitTest(mx, my);
+    if (hv !== hoverIdx) { hoverIdx = hv; draw(); }
+  });
+
+  canvas.addEventListener('pointerup', function () {
+    if (dragging >= 0) {
+      dragging = -1;
+      clearTimeout(applyDrag._t);
+      dragSentAt = 0;
+      draw();            // freeze on release
+      apply();           // send once more to make sure the final value reaches the server
+    }
+  });
+  canvas.addEventListener('pointerleave', function () {
+    if (dragging < 0 && hoverIdx !== -1) { hoverIdx = -1; draw(); }
+  });
+
+  canvas.addEventListener('dblclick', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (hitTest(mx, my) >= 0) return;
+    if (pts.length >= 16) return;
+    var d = toData(mx, my);
+    pts.push({ x: Math.min(0.97, Math.max(0.03, d.x)), y: Math.min(1, Math.max(0, d.y)) });
+    pts.sort(function (a, b) { return a.x - b.x; });
+    if (!getSw('curveOn')) el('curveOn').classList.add('on');
+    hoverIdx = -1;
+    draw();
+    apply();
+  });
+
+  canvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    var r = canvas.getBoundingClientRect();
+    var i = hitTest(e.clientX - r.left, e.clientY - r.top);
+    if (i > 0 && i < pts.length - 1) {
+      pts.splice(i, 1);
+      hoverIdx = -1;
+      draw();
+      apply();
+    }
+  });
+
+  el('presets').addEventListener('click', function (e) {
+    var b = e.target;
+    while (b && b !== this && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (!b || b.tagName !== 'BUTTON') return;
+    var key = b.getAttribute('data-preset');
+    if (!PRESETS[key]) return;
+    pts = PRESETS[key].map(function (a) { return { x: a[0], y: a[1] }; });
+    presetKey = key;
+    el('curveOn').classList.toggle('on', key !== 'linear');
+    draw();
+    apply();
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe(canvas);
+  window.addEventListener('resize', function () { draw(); });
+  draw();
+
+  function post(path, obj, cb) {
+    fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DualSync-Token': DS_TOKEN }, body: JSON.stringify(obj) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (cb) cb(j); })
+      .catch(function () { });
+  }
+
+  var langBtn = el('langBtn');
+  langBtn.textContent = (DS_LANG === 'zh') ? 'English' : 'Chinese';
+  langBtn.addEventListener('click', function () {
+    post('/api/action', { do: 'setlang', lang: (DS_LANG === 'zh' ? 'en' : 'zh') }, function () { location.reload(); });
+  });
+
+  el('save').addEventListener('click', function () {
+    dirty = true;
+    pending = cfgFromForm();
+    flush();
+  });
+
+  el('resync').addEventListener('click', function () { post('/api/action', { do: 'resync' }); });
+
+  el('pause').addEventListener('click', function () {
+    post('/api/action', { do: state && state.paused ? 'resume' : 'pause' });
+  });
+
+  el('log').addEventListener('click', function () { post('/api/action', { do: 'openlog' }); });
+
+  // ---- export: the server adds Content-Disposition direct download ----
+  el('export').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = '/api/config/export';
+    a.download = 'DualSync-config.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    flash('Exported');
+  });
+
+  // ---- import: pick a file → validate → then repopulate the form and send ----
+  el('import').addEventListener('click', function () { el('importFile').click(); });
+
+  el('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var o;
+      try {
+        o = JSON.parse(String(rd.result));
+      } catch (e) { alert('This file is not valid JSON。'); return; }
+      var looksOurs = o && (o.app === 'DualSync' || ('scale' in o && 'match' in o));
+      if (!looksOurs) { alert('This is not a settings file exported by DualSync.'); return; }
+
+      var hp = parseInt(o.headphoneMode, 10);
+      if (isNaN(hp) || hp < 0 || hp > 2) hp = 2;
+      var c = {
+        scale: Math.max(0.1, Math.min(4, parseFloat(o.scale) || 1)),
+        intervalMs: parseInt(o.intervalMs, 10) || 150,
+        match: String(o.match || 'DualSense|Wireless Controller'),
+        enforce: !!o.enforce,
+        muteSync: !!o.muteSync,
+        curveOn: !!o.curveOn,
+        curve: String(o.curve || '0,0;0.5,0.5;1,1'),
+        headphoneMode: hp,
+        autostart: !!o.autostart,
+        // old configs lack these two: disk logging defaults on, verbose defaults off
+        logToDisk: (o.logToDisk === undefined ? true : !!o.logToDisk),
+        verbose: !!o.verbose,
+        rememberCtl: (o.rememberCtl === undefined ? true : !!o.rememberCtl),
+        hotkey: (o.hotkey === undefined ? true : !!o.hotkey),
+        guardOn: (o.guardOn === undefined ? true : !!o.guardOn),
+        toggleKey: (o.toggleKey === undefined ? true : !!o.toggleKey),
+        guardAuto: (o.guardAuto === undefined ? true : !!o.guardAuto),
+        guardPref: String(o.guardPref || ''),
+        guardPrefName: String(o.guardPrefName || '')
+      };
+      if (!confirm('Overwrite the current settings with this file?\n\n' +
+        'Volume multiplier  ' + c.scale + '×\n' +
+        'Polling interval  ' + c.intervalMs + ' ms\n' +
+        'Mapping curve  ' + (c.curveOn ? 'Custom (' + c.curve.split(';').length + ' nodes)' : 'Linear 1:1') + '\n' +
+        'Anti-tamper    ' + (c.enforce ? 'On' : 'Off') + '\n' +
+        'Mute sync  ' + (c.muteSync ? 'On' : 'Off') + '\n' +
+        'Speaker mute  ' + ['Auto', 'Always mute', 'Off'][hp] + '\n' +
+        'Defaultdevice  ' + (c.guardOn ? 'Guard on' : 'Guard off') + ' · ' +
+          (c.guardAuto ? 'Preferred device auto-learn' : (c.guardPrefName || 'Pinned manually')) + '\n' +
+        'Start with Windows  ' + (c.autostart ? 'On' : 'Off') + '\n' +
+        'Log to disk  ' + (c.logToDisk ? 'On' : 'Off'))) return;
+
+      // populate the form with imported values first, then send once
+      el('scale').value = c.scale;
+      el('scaleNum').value = c.scale.toFixed(2);
+      el('interval').value = String(c.intervalMs);
+      el('match').value = c.match;
+      el('hpMode').value = String(hp);
+      setSw('enforce', c.enforce);
+      setSw('muteSync', c.muteSync);
+      setSw('curveOn', c.curveOn);
+      setSw('autostart', c.autostart);
+      setSw('logToDisk', c.logToDisk);
+      setSw('verbose', c.verbose);
+      setSw('rememberCtl', c.rememberCtl);
+      setSw('hotkey', c.hotkey);
+      setSw('guardOn', c.guardOn);
+      setSw('toggleKey', c.toggleKey);
+      pts = parseCurve(c.curve);
+      presetKey = '';
+      dragging = -1; hoverIdx = -1;
+      draw();
+
+      dirty = true;
+      pending = c;
+      flush();
+      flash('Imported');
+    };
+    rd.readAsText(f);
+  });
+
+  // ================= Manual mode =================
+  // writes the device volume directly, bypassing the curve/and multiplier. Adjusting the controller makes the server pause sync automatically.
+  var manList = [];
+
+  function currentMan() {
+    var id = el('manDev').value;
+    for (var i = 0; i < manList.length; i++) if (manList[i].id === id) return manList[i];
+    return null;
+  }
+
+  function syncManVolFromList() {
+    var e = currentMan();
+    if (!e) { el('manVolText').textContent = '—'; return; }
+    var v = Math.round((e.vol || 0) * 100);
+    el('manVol').value = v;
+    el('manVolText').textContent = v + '%';
+  }
+
+  function fillManDevices(d) {
+    manList = d.endpoints || [];
+    var sel = el('manDev');
+    var keep = sel.value;
+    sel.innerHTML = '';
+    manList.forEach(function (e) {
+      var o = document.createElement('option');
+      o.value = e.id;
+      o.textContent = (e.match ? '★ ' : '') + (e.name || '(Unnamed)') +
+                      (e.default ? ' [Default]' : '') + '  ' + Math.round((e.vol || 0) * 100) + '%';
+      sel.appendChild(o);
+    });
+    var found = false;
+    for (var i = 0; i < manList.length; i++) if (manList[i].id === keep) { found = true; break; }
+    if (found) sel.value = keep;
+    else {
+      var idx = 0;
+      for (var k = 0; k < manList.length; k++) if (manList[k].match) { idx = k; break; }
+      sel.selectedIndex = idx;
+    }
+    syncManVolFromList();
+  }
+
+  el('manRefresh').addEventListener('click', function () { fetchDiag(fillManDevices); });
+  el('manDev').addEventListener('change', syncManVolFromList);
+
+  var manSending = false, manPending = null;
+  function flushManual() {
+    if (!manPending) return;
+    var body = manPending;
+    manPending = null;
+    manSending = true;
+    fetch('/api/manual', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-DualSync-Token': DS_TOKEN },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        manSending = false;
+        if (j && j.ok) {
+          var e = currentMan();
+          if (e && e.id === body.id) e.vol = j.vol;
+          el('manHint').textContent = 'Written ' + Math.round(j.vol * 100) + '%(sync auto-paused)';
+        } else {
+          el('manHint').textContent = 'Write failed:' + ((j && j.error) || 'Unknown');
+        }
+        if (manPending) flushManual();
+      })
+      .catch(function () {
+        manSending = false;
+        el('manHint').textContent = 'Connection failed';
+        if (manPending) flushManual();
+      });
+  }
+
+  el('manVol').addEventListener('input', function () {
+    var e = currentMan();
+    if (!e) return;
+    el('manVolText').textContent = this.value + '%';
+    manPending = { id: e.id, vol: parseInt(this.value, 10) / 100 };
+    if (!manSending) flushManual();
+  });
+
+  // ================= Developer options =================
+  function setDev(open) {
+    el('devBody').hidden = !open;
+    el('devToggle').textContent = open ? 'Collapse' : 'Expand';
+    try { localStorage.setItem('dsDevOpen', open ? '1' : '0'); } catch (e) { }
+  }
+  el('devToggle').addEventListener('click', function () { setDev(el('devBody').hidden); });
+  try { if (localStorage.getItem('dsDevOpen') === '1') setDev(true); } catch (e) { }
+
+  function fmtBytes(n) {
+    n = n || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+
+  function diagText(d) {
+    var e = d.engine || {}, L = d.log || {}, s = d.src || {}, c = d.ctl || {};
+    var o = [];
+    o.push('Version ' + d.ver + '   Port ' + (location.port || 80) + '   PID ' + d.pid + '   Uptime ' + d.uptimeSec + ' s');
+    o.push('CPU ' + (d.cpuPct < 0 ? 'Sampling… (available 30 s after start)' : d.cpuPct.toFixed(3) + '% (single core,30 s sample)') +
+           '   Threads ' + d.threads + '   Memory ' + d.workMB + ' MB(private ' + d.privMB + ' MB）');
+    o.push('Engine: cycles ' + e.ticks + '   Time per cycle ' + e.tickUs + ' µs(includes waiting on the audio service, not CPU）' +
+           '   interval ' + e.intervalMs + ' ms   Duty cycle ' + e.dutyPct + '%   Anomalous cycles ' + e.tickErrors);
+    o.push('Log: disk ' + (L.toDisk ? 'On' : 'Off') + '   verbose ' + (L.verbose ? 'On' : 'Off') +
+           '   ' + fmtBytes(L.bytes) + ' / ' + fmtBytes(L.maxBytes) + '   total ' + L.lines + ' lines');
+    o.push('Source:' + (s.name || '—') + '   ' + Math.round((s.vol || 0) * 100) + '%   Form factor #' + s.form);
+    o.push('Controller endpoint:' + (c.name || '—') + '   ' + Math.round((c.vol || 0) * 100) + '%   ' +
+           (c.locked ? 'Locked' : 'Disconnected') + (c.hpActive ? '(muted in headphone mode)' : ''));
+    var g = d.guard || {};
+    o.push('Default device: guard ' + (g.on ? 'On' : 'Off') + '   Preferred ' + (g.prefName || 'not learned') +
+           (g.prefIsDefault ? '(in use)' : '') + '   Last action ' + (g.last || 'None'));
+    return o.join('\n');
+  }
+
+  function epText(d) {
+    var list = d.endpoints || [], o = [];
+    list.forEach(function (e) {
+      var v = Math.round((e.vol || 0) * 100);
+      o.push((e.match ? '★ ' : '· ') + ('   ' + v).slice(-3) + '%  Form factor' + e.form +
+             (e.default ? '  [Default]' : '') + (e.mute ? '  [Muted]' : '') +
+             '  ' + (e.name || '(Unnamed)'));
+    });
+    if (!o.length) o.push('(no playback endpoints available)');
+    return o.join('\n');
+  }
+
+  function fetchDiag(cb) {
+    return fetch('/api/diag', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(cb)
+      .catch(function () { alert('Could not read diagnostics; the service may have exited.'); });
+  }
+
+  el('diagLoad').addEventListener('click', function () {
+    fetchDiag(function (d) {
+      el('diagBox').hidden = false;
+      el('diagBox').textContent = diagText(d);
+    });
+  });
+
+  el('diagSave').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = '/api/diag/export';
+    a.download = 'DualSync-diag.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  el('epLoad').addEventListener('click', function () {
+    fetchDiag(function (d) {
+      el('epBox').hidden = false;
+      el('epBox').textContent = epText(d);
+    });
+  });
+
+  el('reprobe').addEventListener('click', function () {
+    var b = el('reprobe');
+    post('/api/action', { do: 'reprobe' }, function () {
+      b.textContent = 'Triggered';
+      setTimeout(function () { b.textContent = 're-probe endpoints'; }, 1200);
+    });
+  });
+
+  el('guardCheck').addEventListener('click', function () {
+    var b = el('guardCheck');
+    post('/api/action', { do: 'guardcheck' }, function (j) {
+      b.textContent = (j && j.ok) ? 'Scheduled' : 'Failed';
+      setTimeout(function () { b.textContent = 'Run once'; }, 1400);
+      loadDevices();
+    });
+  });
+
+  el('iconRepaint').addEventListener('click', function () {
+    var b = el('iconRepaint');
+    post('/api/action', { do: 'repainticon' }, function (j) {
+      var ic = j && j.icon;
+      b.textContent = ic ? ('Repainted · ' + (ic.light ? 'Light' : 'Dark') + 'theme') : 'Repainted';
+      setTimeout(function () { b.textContent = 'Repaint now'; }, 1800);
+    });
+  });
+
+  // ---- restore defaults: the server supplies the defaults Config.Default() the UI only confirms and repopulates the form ----
+  el('reset').addEventListener('click', function () {
+    if (!confirm('Restore all settings to factory defaults?\n\n' +
+      'Volume multiplier    1.00×\n' +
+      'Mapping curve    Linear 1:1(your current curve will be overwritten)\n' +
+      'Polling interval    150 ms\n' +
+      'Endpoint match    DualSense|Wireless Controller\n' +
+      'Anti-tamper      On\n' +
+      'Mute sync    On\n' +
+      'Headphone mode    Off\n' +
+      'Defaultdevice    Guard on · Preferred device will be re-learned\n' +
+      'Log to disk    On · Verbose log Off\n\n' +
+      'Autostart is unchanged and nothing outside your config is touched.\n' +
+      'Current settings are not backed up automatically —— Click Export settings first if you want a copy.')) return;
+
+    post('/api/action', { do: 'defaults' }, function (j) {
+      if (!j || !j.ok) { flash('Failed:' + ((j && j.error) || 'Unknown')); return; }
+      dirty = false;
+      prefTouched = false;
+      formInit = false;          // Allow applyForm overwriting the Endpoint match field
+      applyForm(j.cfg);          // the server returns the final effective values, so just repopulate the form
+      pts = parseCurve(j.cfg.curve);
+      presetKey = 'linear';
+      dragging = -1; hoverIdx = -1;
+      draw();
+      flash('Defaults restored');
+    });
+  });
+
+  el('quit').addEventListener('click', function () {
+    if (!confirm('After exiting, controller volume will no longer follow the system. Continue?')) return;
+    stopped = true;
+    post('/api/action', { do: 'quit' });
+    setTimeout(function () {
+      document.body.innerHTML = '<div style="padding:70px 20px;text-align:center;color:#8b94a8;font-family:inherit">' +
+        'The program has exited; you can close this page.<br><span style="color:#5d667a;font-size:12px">Autostart remains enabled and will run again at next sign-in.</span></div>';
+    }, 600);
+  });
+
+  el('uninstall').addEventListener('click', function () {
+    if (!confirm('This disables autostart, deletes logs and config, then exits.\n\nOnly this exe remains — you can delete it directly. Continue?')) return;
+    stopped = true;
+    post('/api/action', { do: 'uninstall' });
+    setTimeout(function () {
+      document.body.innerHTML = '<div style="padding:70px 20px;text-align:center;color:#8b94a8;font-family:inherit">' +
+        'Cleanup complete.<br><br>' +
+        '<span style="color:#5d667a;font-size:13px;line-height:2">' +
+        '· Autostart shortcut removed<br>' +
+        '· %LOCALAPPDATA%\\DualSync Removed<br>' +
+        '· config.json Removed<br><br>' +
+        'You can now delete this exe directly.</span></div>';
+    }, 900);
+  });
+
+  // polling: when the page is visible 900ms; in the background/drop to 3s(nobody is watching, so bother the server less)
+  var POLL_VISIBLE = 900, POLL_HIDDEN = 3000, timer = 0;
+  function schedule() {
+    if (stopped) return;
+    clearTimeout(timer);
+    timer = setTimeout(tick, document.hidden ? POLL_HIDDEN : POLL_VISIBLE);
+  }
+  function tick() {
+    if (stopped) return;
+    clearTimeout(timer);
+    fetch('/api/state', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(paint)
+      .catch(function () {
+        el('dot').className = 'dot idle';
+        el('stateText').textContent = 'Disconnected';
+      })
+      .then(schedule, schedule);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  tick();
+
+  // manual-mode dropdown: fetch endpoints once on load (no error popup; treat failure as empty)
+  fetch('/api/diag', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(fillManDevices)
+    .catch(function () { });
+})();
+</script>
+</body>
+</html>

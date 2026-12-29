@@ -1,0 +1,23 @@
+{
+  "scale": 1,
+  "curveOn": false,
+  "curve": "0,0;0.5,0.5;1,1",
+  "intervalMs": 150,
+  "match": "DualSense|Wireless Controller",
+  "enforce": true,
+  "muteSync": true,
+  "autostart": false,
+  "headphoneMode": 2,
+  "logToDisk": true,
+  "verbose": false,
+  "rememberCtl": true,
+  "ctlMemo": -1,
+  "hotkey": true,
+  "guardOn": true,
+  "guardAuto": true,
+  "guardPref": "",
+  "guardPrefName": "",
+  "toggleKey": true,
+  "port": 8791,
+  "lang": ""
+}

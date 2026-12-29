@@ -1,0 +1,73 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查源文件 UTF-8 BOM
+        shell: powershell
+        run: |
+          foreach ($f in @('src/DualSync.cs', 'build.ps1')) {
+            $p = Join-Path $PWD.Path $f
+            $b = [System.IO.File]::ReadAllBytes($p)
+            if ($b.Length -lt 3 -or $b[0] -ne 0xEF -or $b[1] -ne 0xBB -or $b[2] -ne 0xBF) {
+              throw "$f 缺少 UTF-8 BOM（PS 5.1 与 csc.exe 依赖它读取中文）"
+            }
+          }
+          Write-Host 'BOM 检查通过'
+
+      - name: 校验双语界面、日志译文与版本号
+        shell: pwsh
+        run: |
+          python tools/i18n.py --check
+          python tools/i18n_log.py --check
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $tag = $env:GITHUB_REF.Substring(11)
+            if ($tag -ne $v) { throw "tag $tag 与 VERSION $v 不一致" }
+          }
+          Write-Host "VERSION = $v"
+
+      - name: 编译单文件 exe
+        shell: powershell
+        run: .\build.ps1
+
+      - name: 校验产物并生成 SHA256
+        shell: powershell
+        run: |
+          if (-not (Test-Path 'DualSync.exe')) { throw '未生成 exe' }
+          $fi = Get-Item 'DualSync.exe'
+          if ($fi.Length -lt 50KB) { throw "产物异常小：$($fi.Length) bytes" }
+          $hash = (Get-FileHash 'DualSync.exe' -Algorithm SHA256).Hash
+          Write-Host "大小：$($fi.Length) bytes"
+          Write-Host "SHA256：$hash"
+          "$hash  DualSync.exe" | Out-File -FilePath 'SHA256SUMS.txt' -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualSync-windows
+          path: |
+            DualSync.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: 发布到 GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME DualSync.exe SHA256SUMS.txt --title $env:GITHUB_REF_NAME --generate-notes
